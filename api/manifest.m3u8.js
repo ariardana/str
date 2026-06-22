@@ -8,7 +8,7 @@ const HEADERS = {
 const BASE_URL = "https://d1211whpimeups.cloudfront.net/smil:rtbgo/";
 
 export default async function handler(req, res) {
-  // CORS
+  // CORS biar bisa dipanggil dari mana saja
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
@@ -22,19 +22,22 @@ export default async function handler(req, res) {
     const response = await fetch(targetUrl, { headers: HEADERS });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     let text = await response.text();
+
     const lines = text.split("\n");
     const newLines = lines.map((line) => {
       const stripped = line.trim();
+      // Jika baris adalah URL segmen (bukan komentar)
       if (stripped && !stripped.startsWith("#") && !stripped.startsWith("//")) {
         const fullUrl = new URL(stripped, targetUrl).href;
-        const encoded = encodeURIComponent(fullUrl);
-        return `/fetch?url=${encoded}`;
+        // Biarkan URL asli, nanti Service Worker yang menambahkan header
+        return fullUrl;
       }
       return line;
     });
+
     res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
     res.status(200).send(newLines.join("\n"));
   } catch (e) {
-    res.status(502).send(`Gagal mengambil manifest dari server: ${e.message}`);
+    res.status(502).send(`Gagal mengambil manifest: ${e.message}`);
   }
 }

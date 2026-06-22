@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RTBGo Stream</title>
+  <style>
+    body { margin: 0; background: #000; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    video { max-width: 100%; max-height: 100%; }
+  </style>
+</head>
+<body>
+  <video id="video" controls autoplay></video>
+
+  <script>
+    // Daftarkan Service Worker untuk menambahkan header khusus ke request ke CDN
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js')
+        .then(reg => {
+          console.log('Service Worker terdaftar', reg);
+          // Setelah SW siap, baru load video
+          loadVideo();
+        })
+        .catch(err => console.error('Gagal daftar Service Worker:', err));
+    } else {
+      console.warn('Browser tidak mendukung Service Worker, streaming mungkin gagal.');
+      loadVideo(); // tetap coba
+    }
+
+    async function loadVideo() {
+      const video = document.getElementById('video');
+      // Gunakan HLS.js jika diperlukan (karena banyak browser tidak mendukung HLS native)
+      if (Hls.isSupported()) {
+        const hls = new Hls();
+        hls.loadSource('/manifest.m3u8');
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        // Safari native
+        video.src = '/manifest.m3u8';
+        video.play();
+      } else {
+        alert('Browser tidak mendukung HLS playback.');
+      }
+    }
+  </script>
+  <!-- Sertakan HLS.js untuk dukungan HLS di browser non-Safari -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.7/hls.min.js"></script>
+</body>
+</html>
